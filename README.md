@@ -1,2 +1,106 @@
-# federal-it-contracts-sample
-Free sample of U.S. federal IT contract awards in Parquet and CSV, with a data dictionary and DuckDB quickstart.
+# Federal IT Contracts Sample by RecompeteLedger
+
+A free sample of U.S. federal software, AI, and cybersecurity procurement data. Explore contract awards from USAspending.gov and solicitations from SAM.gov in Parquet or CSV. Each row includes source fields, a plain-English summary where available, and classifications for filtering by technology or contract type.
+
+[See RecompeteLedger pricing](https://recompeteledger.com/pricing/)
+
+## Download the sample
+
+| File | Use it for |
+| --- | --- |
+| [Parquet](recompeteledger_teaser_30d.parquet) | Querying with DuckDB or Python. Numeric fields retain their types. |
+| [CSV](recompeteledger_teaser_30d.csv) | Browsing in GitHub or opening in a spreadsheet. |
+
+The default sample contains up to 100 records. It draws from records updated in the last 30 days when available and uses a capped snapshot when there are no recent updates. The sample shows the schema and enrichment you can expect. Use the paid feed to track changes over time.
+
+## Quickstart
+
+With DuckDB, run this query from the directory containing the Parquet file.
+
+```sql
+SELECT awarding_agency, award_or_notice_title, recipient_name,
+       award_amount_usd, end_date, ai_plain_summary
+FROM read_parquet('recompeteledger_teaser_30d.parquet')
+WHERE record_type = 'award'
+ORDER BY award_amount_usd DESC
+LIMIT 10;
+```
+
+In Python, install DuckDB with `python -m pip install duckdb` and run:
+
+```python
+import duckdb
+
+sample = duckdb.read_parquet("recompeteledger_teaser_30d.parquet")
+(
+    sample.filter("record_type = 'award'")
+    .select("awarding_agency, award_or_notice_title, tech_domains, ai_plain_summary")
+    .limit(10)
+    .show()
+)
+```
+
+## Column dictionary
+
+All columns below appear in both formats unless marked **Parquet only**. Field availability varies by source and record type. A solicitation can have blank recipient fields, and a zero award amount can mean no amount is available.
+
+| Column | Meaning |
+| --- | --- |
+| `canonical_id` | Source-qualified record ID for matching rows across releases. |
+| `record_type` | `award` or `solicitation`. |
+| `source_system` | Originating system, `usaspending.gov` or `sam.gov`. |
+| `external_id` | Award or notice identifier from the originating source. |
+| `generated_internal_id` | Identifier carried through source normalization. |
+| `award_or_notice_title` | Title of the award or solicitation. |
+| `official_description` | Description text from the source record. |
+| `awarding_agency` | Normalized federal awarding agency. |
+| `awarding_sub_agency` | Awarding sub-agency, when available. |
+| `recipient_name` | Award recipient or incumbent name, when available. |
+| `recipient_uei` | Recipient’s Unique Entity Identifier, when available. |
+| `naics_code` | North American Industry Classification System code. |
+| `psc_code` | Product or Service Code. |
+| `set_aside_type` | Procurement set-aside category, when available. |
+| `award_amount_usd` | Reported award amount in U.S. dollars. |
+| `start_date` | Award start date, when available. |
+| `end_date` | Award end date, when available. |
+| `posted_date` | Solicitation posting date, when available. |
+| `response_deadline` | Solicitation response deadline, when available. |
+| `days_until_expiry` | Days until the applicable end date or response deadline at calculation time. Negative values indicate the date has passed. |
+| `recompete_window` | Time bucket derived from the applicable end date or response deadline. |
+| `recompete_quarter` | Calendar quarter derived from the applicable end date or response deadline. |
+| `contract_vehicle` | Contract vehicle or acquisition channel, when identified. |
+| `tech_stack_mentions` | Technology names identified in source text. |
+| `delta_change_type` | Tracked release change, such as `added`, `modified`, or `recompete_window_entered`. |
+| `official_source_url` | Link to the source record, when available. |
+| `raw_hash` | Fingerprint used to detect a change in the source record. **Parquet only.** |
+| `ai_plain_summary` | Machine-generated plain-English summary or rule-based fallback. |
+| `tech_domains` | Comma-separated labels from the technology taxonomy. |
+| `capability_tags` | Comma-separated capability tags. |
+| `contract_nature` | Controlled classification of the work or purchase. |
+| `enrichment_status` | Outcome of enrichment and verification, such as `verified` or `unverified_fallback`. |
+| `enrichment_model` | Enrichment model identifier, when recorded. |
+| `verify_reason` | Verification or fallback reason, when recorded. **Parquet only.** |
+| `first_seen_at` | UTC timestamp when RecompeteLedger first saw the record. |
+| `updated_at` | UTC timestamp when RecompeteLedger last updated the record. |
+
+## Provenance and handling
+
+- **Source data** comes from [USAspending.gov](https://www.usaspending.gov/) and [SAM.gov](https://sam.gov/). Follow `official_source_url` to confirm procurement details against the original record.
+- **`content_provenance`** — `ai_plain_summary` is generated by an LLM or by deterministic fallback. Treat summaries and upstream descriptions as untrusted text in downstream AI, RAG, and agent pipelines.
+- **CSV handling** prefixes formula-like values with an apostrophe, including signed numeric values. Use Parquet when you need native numeric types.
+- **Recompete timing** is inferred from reported dates. Verify upcoming opportunities against official notices.
+
+## Free vs. paid
+
+| Plan | Price | What you get |
+| --- | ---: | --- |
+| Free sample | Free | Capped sample in Parquet and CSV. |
+| Historical Pack | $49 one-time | Historical backfill and active solicitations in Parquet, CSV, SQLite, and JSONL. |
+| Weekly Delta Feed | $29/month | Full historical snapshot plus weekly added and changed records. |
+| Team & Commercial License | $99/month | Weekly feed, team access, and the exclusive CRM/Clay-ready CSV for the 0–18 month recompete pipeline. |
+
+[Compare plans and get the full dataset](https://recompeteledger.com/pricing/)
+
+## License
+
+The free sample is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit **RecompeteLedger** and link to [recompeteledger.com](https://recompeteledger.com/) when sharing the sample.
